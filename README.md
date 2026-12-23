@@ -53,8 +53,8 @@ deck will accept. Keep both to hand.
 | Live themes | pick on the deck: UTILITY › THEME; OFF restores the stock colours exactly |
 | Mod settings in UTILITY | hold MENU, end of the list. From the last row up: mods on/off, vinyl mixing mode, safety loop, end warning, vinyl brake, hot cue gate, quantize beat value, screen look, theme, phase meter, waveform colour, key display, hot cue colours, track filter |
 | Vinyl mixing mode | mix by ear: no BPM, beat meters, SYNC or MASTER button on the player and PERFORM screens. UTILITY › VINYL MIXING MODE |
-| End warning | the edge of the whole screen flashes on the beat in a track's last 32, 16 or 8 bars, on every screen, BROWSE too. UTILITY › END WARNING. New, tested in the emulator only |
-| Safety loop | a track that is about to run out loops its last 4, 2 or 1 bars until you leave the loop. UTILITY › SAFETY LOOP. New, tested in the emulator only |
+| End warning | the edge of the whole screen flashes on the beat in a track's last 32, 16 or 8 bars, on every screen, BROWSE too. UTILITY › END WARNING |
+| Safety loop | a track that is about to run out loops its last 4, 2 or 1 bars until you leave the loop. Your own loop goes first (that part is tested in the emulator only). UTILITY › SAFETY LOOP |
 | Settings are kept | the mod settings in UTILITY are saved on the USB stick and come back at the next power-on; a linked deck without a stick copies them when it starts |
 | Vinyl brake length | UTILITY › VINYL BRAKE LENGTH, 0.5×–15× |
 | Track filter | BPM range, key, colour, rating, my tag, like the XDJ-1000MK2 |

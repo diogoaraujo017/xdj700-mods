@@ -8,8 +8,10 @@
  * It is the deck's own BEAT LOOP, pressed for the DJ on the "1", so RELOOP/EXIT,
  * the pads and the loop's own display work as always. Once per run-in: leave the
  * loop and the track plays to its end; go back before it and it is armed again.
- * Not while another loop plays and not in SLIP (there a beat loop only lasts
- * while the pad is held).
+ * Not in SLIP (there a beat loop only lasts while the pad is held).
+ * The DJ's own loop goes first (real decks, 2026-12-23): one that plays in the
+ * run-in counts as this run-in's loop, and after LOOP IN we wait for LOOP OUT
+ * until only the last bar is left.
  *
  * "The end" is the last "1" of the beat grid that still has sound before it
  * (the track's small waveform, 400 columns), not the end of the file. Tracks
@@ -53,7 +55,7 @@ static u32 trk, scan_t, last_p, last_t, run_t;
 static int last_i;
 static u32 press, pad;                  /* frames still to hold, pad 4 5 6 = 4 8 16 beats */
 static int again;                       /* the beat a refused press may still be repeated on */
-static u32 fired;                       /* this run-in had its loop */
+static u32 fired;                       /* this run-in had its loop: 1 ours, 2 the DJ's own */
 
 static u32 at(u32 i)  { return R32(UNCACHED(BEATTAB + 8u * i)); }
 static u32 bar(u32 i) { return R32(UNCACHED(BEATTAB + 8u * i + 4u)); }
@@ -74,6 +76,15 @@ static void find_end(u32 len, u32 n)
     for (c = 0; i && c < 4; c++, i--) if (bar(i - 1) == 1u) { eg_end = i - 1; return; }
 }
 
+/* LOOP IN pressed in the last 16 bars and no LOOP OUT yet (an older one was only a cue) */
+static int open_in(int i, u32 ms)
+{
+    u32 in = R32(LOOPREC + 4u);
+    if (in == 0xFFFFFFFFu || R32(LOOPREC + 8u) != 0xFFFFFFFFu) return 0;
+    in = in * 20u / 3u;
+    return in <= ms && in >= (i > 64 ? at((u32)i - 64u) : 0u);
+}
+
 /* the BEAT LOOP pad, as the deck's own pad handler leaves it */
 static void hold_pad(void)
 {
@@ -92,7 +103,7 @@ static u32 edge(int i, u32 ms)
     int rem = (int)eg_end - i;
     if (w > eg_end / 2u) w = eg_end / 2u;                           /* short track: its second half */
     if (rem > (int)w || !w) return 0;
-    if (fired && (R32(LOOPREC) & 8u)) return 16u << 16 | 0xF800u;   /* held by the loop: steady */
+    if (fired == 1u && (R32(LOOPREC) & 8u)) return 16u << 16 | 0xF800u;   /* held by the loop: steady */
     d = i + 1 < (int)eg_n ? at((u32)i + 1u) - at((u32)i) : 500u;
     half = ms - at((u32)i) < d / 2u;
     if (rem <= 32) return half ? 24u << 16 | 0xF800u : 0;
@@ -123,9 +134,11 @@ void eg_tick(void)
     on = R32(LOOPREC) & 8u;
     k = beats[R8(MSLOOP) & 3u];
     if (pad && on) { fired = 1; pad = 0; press = 0; }               /* the deck took it */
+    if (k && on && fired != 1u) fired = i + (int)k >= (int)eg_end ? 2u : 0u;      /* the DJ's own: where it is left counts */
     if (i + (int)k + 4 < (int)eg_end) fired = 0;                    /* back before it: armed again */
     if (k && !fired && !on && !press && i == last_i + 1 && bar((u32)i) == 1u && t - run_t > STEADY
-        && R32(SLIPW) != 1u && i + (int)k >= (int)eg_end) {
+        && R32(SLIPW) != 1u && i + (int)k >= (int)eg_end
+        && (i + 4 >= (int)eg_end || !open_in(i, ms))) {
         while (k > 2u && i + (int)k > (int)eg_end) k /= 2u;         /* came in late: what still fits */
         if (k >= 4u) { pad = k == 16u ? 6u : k == 8u ? 5u : 4u; press = PRESS; again = i; eg_loops++; hold_pad(); }
     }

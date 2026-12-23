@@ -1,8 +1,8 @@
 # Unreleased
 
-Used on three real, linked decks with firmware 1.15, except END WARNING and
-SAFETY LOOP: those two have only run in the emulator (Pioneer's 1.15 firmware
-with its own audio chip program).
+Used on three real, linked decks with firmware 1.15. One part has only run in the
+emulator so far (Pioneer's 1.15 firmware with its own audio chip program): how
+SAFETY LOOP waits for a loop of your own.
 
 ## New
 
@@ -14,7 +14,9 @@ with its own audio chip program).
   going silent. It is the deck's own BEAT LOOP, started on the "1"; RELOOP/EXIT
   leaves it and the track then plays to its end. UTILITY › SAFETY LOOP: OFF (as it
   comes), 4 BARS, 2 BARS, 1 BAR. The edge stays red while it holds the track. It
-  does nothing while you are in a loop of your own or in SLIP.
+  does nothing in SLIP.
+  - Your own loop goes first. After LOOP IN near the end it waits for your LOOP
+    OUT, until only the last bar is left; then it loops that bar.
   - The end is the last bar with sound in it, so silence after the music does not count.
   - Both need the track's beat grid (analyzed in rekordbox). A linked deck's
     track works too. Both are kept on the USB stick like the other settings.
