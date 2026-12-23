@@ -25,7 +25,7 @@ typedef unsigned int u32;
     || !defined(TW_HEAD) || !defined(TW_QV) || !defined(BRAKE_LIT) || !defined(MSBRAKE) || !defined(MSGATE) \
     || !defined(TS_BASE) || !defined(TS_DATA) || !defined(BRAKE_STOCK) \
     || !defined(PM_MODE) || !defined(PM_PREV) || !defined(TF_HEAD) \
-    || !defined(TF_CFG) || !defined(TF_PREV) || !defined(MSHCCOL) || !defined(MSHIDE)
+    || !defined(TF_CFG) || !defined(TF_PREV) || !defined(MSHCCOL) || !defined(MSHIDE) || !defined(MSWARN) || !defined(MSLOOP)
 #error address defines missing (tools/utility/build.sh)
 #endif
 
@@ -39,7 +39,7 @@ typedef unsigned int u32;
 #ifndef UT_LINK
 #define UT_LINK 0
 #endif
-#define NOURS  17
+#define NOURS  19
 #define CB_NOP   0x08DD0C6Au
 #define CB_DRAW  0x08DD0C6Eu       /* PLAY MODE draw: label + values[idx] */
 #define CB_BEGIN 0x08DD198Cu
@@ -54,13 +54,14 @@ typedef unsigned int u32;
  * playing goes there. The six filter rows stay first (K_TF_LAST). */
 enum { K_TF, K_TBPM, K_TRNG, K_TKEY, K_TCOL, K_TRAT,            /* finding tracks */
        K_HCCOL, K_KEYS, K_WAVE, K_PHASE, K_THEME, K_LOOK,       /* the screen */
-       K_QBV, K_GATE, K_BRAKE, K_HIDE, K_MODS };                /* playing */
+       K_QBV, K_GATE, K_BRAKE, K_WARN, K_LOOP, K_HIDE, K_MODS };                /* playing */
 #define K_TF_LAST K_TRAT
 
 static const u16 L_MODS[] = u"MODS";
 static const u16 L_WAVE[] = u"WAVEFORM COLOR";
 static const u16 L_PHASE[] = u"PHASE METER";
 static const u16 L_HIDE[] = u"VINYL MIXING MODE";
+static const u16 L_WARN[] = u"END WARNING", L_LOOP[] = u"SAFETY LOOP";
 static const u16 L_BRAKE[] = u"VINYL BRAKE LENGTH";
 static const u16 L_GATE[] = u"HOT CUE GATE";
 static const u16 L_HCCOL[] = u"HOT CUE COLORS";
@@ -100,6 +101,11 @@ static const u16 *const V_PHASE[] = {S_T1, S_T2};
  * player and PERFORM screens, in the looks and on the deck's own (byte
  * MSHIDE). */
 static const u16 *const V_HIDE[] = {S_OFF, S_ON};
+/* tools/endguard eg.c: from where the screen edge flashes (byte MSWARN), how
+ * much of its end a track loops instead of running out (byte MSLOOP) */
+#define EG_IN (R32(0x09870000u) == 0x31444745u)
+static const u16 E32[] = u"32 BARS", E16[] = u"16 BARS", E8[] = u"8 BARS", E4[] = u"4 BARS", E2[] = u"2 BARS", E1[] = u"1 BAR";
+static const u16 *const V_EG[] = {E32, E16, E8, S_OFF, E4, E2, E1};      /* END WARNING = the first four, SAFETY LOOP = the last four */
 /* QUANTIZE BEAT VALUE: tools/tweaks tw_qv (0 = 1 beat .. 3 = 1/8) */
 static const u16 Q1[] = u"1 BEAT", Q2[] = u"1/2 BEAT", Q4[] = u"1/4 BEAT", Q8[] = u"1/8 BEAT";
 static const u16 *const V_QBV[] = {Q1, Q2, Q4, Q8};
@@ -196,6 +202,8 @@ u32 ut_tab[NSTOCK + NOURS][13] = {
     [NSTOCK + K_QBV]   = REC(L_QBV, V_TNONE, 1),
     [NSTOCK + K_GATE]  = REC(L_GATE, V_GATE, 2),
     [NSTOCK + K_BRAKE] = REC(L_BRAKE, V_BRAKE, 6),
+    [NSTOCK + K_WARN]  = REC(L_WARN, V_TNONE, 1),
+    [NSTOCK + K_LOOP]  = REC(L_LOOP, V_TNONE, 1),
     [NSTOCK + K_HIDE]  = REC(L_HIDE, V_HIDE, 2),
     [NSTOCK + K_MODS]  = REC(L_MODS, V_MODS, 2),
 };
@@ -430,6 +438,10 @@ SMALL static u32 current(int k, u32 *r)
         if (!PM_IN && !VE_IN) { r[1] = (u32)V_TNONE; r[2] = 1; return 0; }
         r[1] = (u32)V_HIDE; r[2] = 2;
         return R8(MSHIDE) ? 1 : 0;
+    case K_WARN: case K_LOOP:
+        if (!EG_IN) { r[1] = (u32)V_TNONE; r[2] = 1; return 0; }
+        r[1] = (u32)(k == K_WARN ? V_EG : V_EG + 3); r[2] = 4;
+        return R8(k == K_WARN ? MSWARN : MSLOOP) & 3u;
     case K_HCCOL: { u32 v = R8(MSHCCOL); return v < 3 ? v : 0; }
     case K_QBV:
         if (!TW_IN) { r[1] = (u32)V_TNONE; r[2] = 1; return 0; }
@@ -533,6 +545,7 @@ SMALL int ut_commit(u32 *r)
     case K_GATE:  R8(MSGATE) = (u8)v; break;
     case K_HIDE:  if (!PM_IN && !VE_IN) return 0; R8(MSHIDE) = (u8)v; break;
     case K_HCCOL: R8(MSHCCOL) = (u8)v; break;
+    case K_WARN: case K_LOOP: if (!EG_IN) return 0; R8(k == K_WARN ? MSWARN : MSLOOP) = (u8)v; break;
     case K_QBV:
         if (!TW_IN)
             return 0;
@@ -658,7 +671,7 @@ SMALL static u32 ls_now(void)
     struct ts_hdr *h = themes();
     u32 v = VE_IN && (VE_ON || bt == 1u) ? look_id(ut_look) : 0;
     v |= (h ? (md_off ? md_theme : th_want ? th_want - 1u : h->cur) & 31u : 0) << 8 | (u32)(WAVE & 3u) << 13 | (u32)(R8(MSHIDE) != 0) << 26;
-    v |= (u32)(PM_IN && R32(PM_MODE) == 1u) << 15;         /* 16..19 free */
+    v |= (u32)(PM_IN && R32(PM_MODE) == 1u) << 15 | (R8(MSWARN) & 3u) << 16 | (R8(MSLOOP) & 3u) << 18;
     v |= (R8(MSHCCOL) & 3u) << 20 | (u32)(VE_IN && VE_CAM && R32(VE_CAM) == 1u) << 22;
     v |= (u32)(R8(MSOFF) != 0 && !uo) << 23 | (TW_IN ? R32(TW_QV) & 3u : 0) << 24;
     return v;
@@ -671,6 +684,8 @@ SMALL static void ls_take(u32 v)              /* everything but the look */
     if ((v >> 13 & 3u) < 3u) WAVE = (u8)(v >> 13 & 3u);
     R8(MSHIDE) = (u8)(v >> 26 & 1u);
     if (PM_IN) R32(PM_MODE) = v >> 15 & 1u;
+    R8(MSWARN) = (u8)(v >> 16 & 3u);
+    R8(MSLOOP) = (u8)(v >> 18 & 3u);
     if ((v >> 20 & 3u) < 3u) R8(MSHCCOL) = (u8)(v >> 20 & 3u);
     if (VE_IN && VE_CAM) R32(VE_CAM) = v >> 22 & 1u;
     if (TW_IN) R32(TW_QV) = v >> 24 & 3u;

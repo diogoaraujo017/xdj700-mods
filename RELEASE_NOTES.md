@@ -1,8 +1,24 @@
 # Unreleased
 
-Used on three real, linked decks with firmware 1.15.
+Used on three real, linked decks with firmware 1.15, except END WARNING and
+SAFETY LOOP: those two have only run in the emulator (Pioneer's 1.15 firmware
+with its own audio chip program).
 
 ## New
+
+- **End warning.** In a track's last 32 bars the edge of the whole screen flashes
+  on the beat, on every screen, BROWSE too: amber once a bar, from 16 bars on
+  every second beat, in the last 8 bars wide and red on every beat. UTILITY › END
+  WARNING: 32 BARS (as it comes), 16 BARS, 8 BARS, OFF.
+- **Safety loop.** A track that is about to run out loops its last bars instead of
+  going silent. It is the deck's own BEAT LOOP, started on the "1"; RELOOP/EXIT
+  leaves it and the track then plays to its end. UTILITY › SAFETY LOOP: OFF (as it
+  comes), 4 BARS, 2 BARS, 1 BAR. The edge stays red while it holds the track. It
+  does nothing while you are in a loop of your own or in SLIP.
+  - The end is the last bar with sound in it, so silence after the music does not count.
+  - Both need the track's beat grid (analyzed in rekordbox). A linked deck's
+    track works too. Both are kept on the USB stick like the other settings.
+  - Not in the permanent (UPD) build yet: its UTILITY rows say NOT INSTALLED there.
 
 - **Vinyl mixing mode.** UTILITY › VINYL MIXING MODE › ON takes the BPM (this
   deck's and the linked one's) with its frame, the beat rulers, the beat blocks
@@ -12,7 +28,7 @@ Used on three real, linked decks with firmware 1.15.
   column in BROWSE stays. The looks need a new mods file (or LOOKS.BIN) for it.
 - **Your settings are back when the deck starts.** The mod settings in UTILITY
   (MODS on/off, screen look, theme, waveform color, phase meter, vinyl mixing
-  mode, hot cue colors, quantize beat value, key display) are saved on the USB stick in the deck. At power-on a deck uses the
+  mode, end warning, safety loop, hot cue colors, quantize beat value, key display) are saved on the USB stick in the deck. At power-on a deck uses the
   ones on its own stick; if it has none, it copies the ones saved on a linked
   deck's stick, once. Nothing comes in any more once a track is loaded or a
   setting was changed on it.
@@ -29,8 +45,8 @@ Used on three real, linked decks with firmware 1.15.
   deck stays on that deck; UTILITY › LINKED DECKS is gone.
 - **The mod rows in UTILITY are in a new order**: track filter first, then the
   screen, then what you use while playing. The list stops at its end, so turn
-  the knob all the way and you are on MODS, with VINYL MIXING MODE, VINYL BRAKE
-  LENGTH and HOT CUE GATE right above it.
+  the knob all the way and you are on MODS, with VINYL MIXING MODE, SAFETY LOOP,
+  END WARNING, VINYL BRAKE LENGTH and HOT CUE GATE right above it.
 - In the Minimal look's menu, SYNC and MASTER are now the last two.
 
 - **No USB, no mods.** With no USB in any deck and no track loaded, the mods

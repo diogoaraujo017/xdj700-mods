@@ -309,7 +309,7 @@ def utility():
     recs = [b.sy["ut_tab"] + U.REC * i for i in range(U.STOCK_N, n)]
     text = lambda a: "".join(iter(lambda i=iter(range(99)): chr(m.r16(a + 2 * next(i))), "\0"))
     names = [text(m.r32(r)) for r in recs]
-    chk(f"UTILITY has the row ({len(names)} mod rows)", names.count("VINYL MIXING MODE") == 1 and len(names) == 17)
+    chk(f"UTILITY has the row ({len(names)} mod rows)", names.count("VINYL MIXING MODE") == 1 and names == list(U.ROWS))
     chk(" all rows in the order utility.py says", tuple(names) == U.ROWS)
     kinds = [b.call("kind_of", r)[0] for r in recs]
     chk(" each row is its own", kinds == list(range(len(names))))

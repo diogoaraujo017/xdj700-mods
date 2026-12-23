@@ -61,7 +61,7 @@ class Deck(H.Box):
         for a in (SETCOND, OPEN, CLOSE, READ, SEEK, SLEEP, TSAPPLY, SHOW):
             m.w16(a, 0x000B); m.w16(a + 2, 0x0009)
         m.w32(SYSMS, 20_000)
-        m.w32(COUNT, 16 + 17); self.shown, self.seen, self.hist = [], set(), []
+        m.w32(COUNT, 16 + 19); self.shown, self.seen, self.hist = [], set(), []
 
     def insert(self, stick):
         self.stick, self.read = stick, self.at + 5
@@ -163,7 +163,7 @@ class Deck(H.Box):
         m = self.m
         nm = bytes(m.r8(self.name + i) for i in range(16)).split(b"\0")[0].decode()
         return dict(wave=m.r8(RO.MODE_ADDR), cues=m.r8(MS.MSHCCOL),
-                    vinyl=m.r8(MS.MSHIDE), phase=m.r32(self.pm["pm_mode"]), qbv=m.r32(self.tw["tw_qv"]),
+                    warn=m.r8(MS.MSWARN), loop=m.r8(MS.MSLOOP), vinyl=m.r8(MS.MSHIDE), phase=m.r32(self.pm["pm_mode"]), qbv=m.r32(self.tw["tw_qv"]),
                     camelot=m.r32(self.cam), theme=m.r8(TS.TS_DATA + 32),
                     look=nm if m.r32(self.on) else "classic")
 
@@ -177,7 +177,7 @@ class Deck(H.Box):
                 if v != "classic": m.put(self.name, v.encode().ljust(16, b"\0"))
             else:
                 m.w8({"wave": RO.MODE_ADDR, "brake": MS.MSBRAKE, "gate": MS.MSGATE, "cues": MS.MSHCCOL,
-                      "vinyl": MS.MSHIDE, "theme": TS.TS_DATA + 32, "off": MS.MSOFF}[n], v)
+                      "vinyl": MS.MSHIDE, "warn": MS.MSWARN, "loop": MS.MSLOOP, "theme": TS.TS_DATA + 32, "off": MS.MSOFF}[n], v)
 
 
 def link(a, b, sec):
@@ -200,7 +200,7 @@ def rows(d):
 def off_and_looks():
     """2026-12-23, real decks: the theme stayed with MODS OFF; the 3000 look showed before the saved one"""
     import utility as U
-    A = dict(wave=2, cues=2, vinyl=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
+    A = dict(wave=2, cues=2, vinyl=1, warn=3, loop=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
     st = {"rating": [3, 0, 0], "looks": looks()}
     d = Deck(st); d.run(18); d.set(**A); d.run(1)
     m = d.m
@@ -214,7 +214,7 @@ def off_and_looks():
     q = d.sy["ut_tab"] + U.REC * U.STOCK_N                  # the row as the DJ turns it on again
     m.w32(q + 12, 1); m.w32(q + 16, 0); chk("the MODS row works from its new place", d.call("ut_commit", q) == 1 and m.r8(MS.MSOFF) == 0)
     m.w32(q + 16, 0xFFFFFFFF); d.run(1)
-    chk("MODS ON: all rows and all settings are back", rows(d) == list(U.ROWS) and d.get() == A and d.shown[2:3] == [(26, 6, 1, 33)])
+    chk("MODS ON: all rows and all settings are back", rows(d) == list(U.ROWS) and d.get() == A and d.shown[2:3] == [(28, 6, 1, 35)])
     chk(" painted again once the theme is there", len(d.shown) == 4)
     m.w32(MODEW, 1); d.mods(1); d.run(1)
     chk("UTILITY not open: nothing is painted", len(d.shown) == 4 and rows(d) == ["MODS"])
@@ -266,8 +266,8 @@ def off_and_looks():
 
 
 def linked():
-    A = dict(wave=2, cues=2, vinyl=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
-    B = dict(wave=0, cues=1, vinyl=0, phase=1, qbv=1, camelot=0, theme=2, look="club")
+    A = dict(wave=2, cues=2, vinyl=1, warn=3, loop=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
+    B = dict(wave=0, cues=1, vinyl=0, warn=1, loop=2, phase=1, qbv=1, camelot=0, theme=2, look="club")
 
     def usb(**k):                                           # a stick with these settings saved on it
         st = {"rating": [3, 0, 0], "looks": looks()}
@@ -357,7 +357,7 @@ def main():
     first = d.get()
     d.run(20)
     chk("a new stick, nothing changed: nothing written", d.writes == 0 and d.get() == first)
-    mine = dict(wave=2, cues=2, vinyl=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
+    mine = dict(wave=2, cues=2, vinyl=1, warn=2, loop=1, phase=0, qbv=2, camelot=1, theme=4, look="retro")
     d.set(**mine)
     d.run(0.4); chk(f"handed to the deck's writer at once ({d.writes})", d.writes == 1)
     chk("the DJ's own filter is untouched", stick["rating"][0] == 4 and stick["rating"][2] == 1)

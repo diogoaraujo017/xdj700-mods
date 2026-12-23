@@ -219,8 +219,23 @@ def main():
               f"handler pools ({len(bjb)} B)")
         ok &= not bad and pools
 
+    _eg = {}
+    try:
+        for ln in open("build/endguard/eg.syms"):
+            a_, _, n_ = ln.split()
+            _eg[n_.lstrip("_")] = int(a_, 16)
+    except OSError:
+        pass
+    eg_in = bool(_eg) and mem.r32(_eg["eg_head"]) == 0x31444745
+    if eg_in:
+        egb = open("build/endguard/eg.bin", "rb").read()
+        live_eg = set(range(_eg["eg_prev"], _eg["eg_prev"] + 4)) | set(range(_eg["eg_tprev"], _eg["eg_tprev"] + 4))
+        region("end warning + safety loop", _eg["eg_head"], egb, skip=live_eg)
+
     def touch_head():
         t = mem.r32(0x08D5278C)
+        if eg_in and t == _eg["eg_touch"]:
+            t = mem.r32(_eg["eg_tprev"])
         if bj_in and t == _bj["bj_entry"]:
             t = mem.r32(_bj["bj_prev"])
         if tk_in and t == _tk["tk_touch_entry"]:
@@ -231,7 +246,7 @@ def main():
     for pool, old, new in PP.hooks():
         if pool == 0x08C92E20:            # flush hook: hot cues -> phase? -> pads
             continue
-        if pool == 0x08D5278C and (tf_in or tk_in or bj_in) and touch_head() != mem.r32(pool):
+        if pool == 0x08D5278C and (tf_in or tk_in or bj_in or eg_in) and touch_head() != mem.r32(pool):
             t = touch_head()
             if t in (new, _tfx_touch, _hp_touch):
                 print(f"  ok   touch chain front (filter / title key / beat-jump retry) reaches {t:#x}")
@@ -285,8 +300,10 @@ def main():
         heads[tfs["tfs_flush_entry"]] = ("TRACK FILTER screen", tfs["tfs_prev_flush"])
     if _tk:
         heads[_tk["tk_entry"]] = ("title-bar key", _tk["tk_prev"])
+    if eg_in:
+        heads[_eg["eg_flush"]] = ("end warning + safety loop", _eg["eg_prev"])
     heads.pop(None, None)
-    for _ in range(6):
+    for _ in range(7):
         if flush not in heads:
             break
         name, prevp = heads[flush]

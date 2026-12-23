@@ -73,6 +73,8 @@ MSHIDE = MS + 0x7FC                 # u8 1 = UTILITY VINYL MIXING MODE: no BPM, 
 # at 0x08D3714C (tools/brake_length_apply.py, CLAUDE.md §120)
 BRAKE_LIT, BRAKE_STOCK = 0x08D3714C, 6_000_000
 BRAKES = [("1X", 1.0), ("2X", 2.0), ("4X", 4.0), ("8X", 8.0), ("15X", 15.0), ("0.5X", 0.5)]
+MSWARN = MS + 0x7FD                 # u8 UTILITY END WARNING: 0 32 bars, 1 16, 2 8, 3 off (tools/endguard)
+MSLOOP = MS + 0x7FE                 # u8 UTILITY SAFETY LOOP: 0 off, 1 4 bars, 2 2 bars, 3 1 bar
 MSEND = MS + 0x820
 # [THEME] push calls through this table word; 2026-10-12 theme switching has
 # no proven-free home yet -> a word that is always zero (push = no-op)

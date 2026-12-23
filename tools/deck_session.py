@@ -48,6 +48,9 @@ RAM-only; a power-cycle always returns the deck to stock):
   5j BEAT-JUMP RETRY               (tools/bjqueue_apply.py: quick BEAT JUMP
                                      taps the deck drops are queued and
                                      pressed again; 64 with no room = 2 x 32)
+  5z END WARNING + SAFETY LOOP     (tools/endguard_apply.py: the screen's edge
+                                     flashes in a track's last bars; the deck
+                                     loops them instead of running out)
   5w NEW LOOK                      (tools/viewengine_apply.py, opt-in --look:
                                      player + PERFORM screens)
   5d PERFORM pads                  (tools/perform_pads_apply.py: BEAT JUMP
@@ -191,6 +194,8 @@ def main():
                          "MASTER TEMPO -> KEY SHIFT tab (on with key shift)")
     ap.add_argument("--no-bjqueue", action="store_true",
                     help="skip 5j: beat-jump retry (quick BEAT JUMP taps all land)")
+    ap.add_argument("--no-endguard", action="store_true",
+                    help="skip 5z: UTILITY END WARNING and SAFETY LOOP")
     ap.add_argument("--fps30", action="store_true",
                     help="also 5r: 30 fps screen (stock 20; opt-in until "
                          "proven on hardware)")
@@ -552,6 +557,22 @@ def main():
             if r is not True:
                 sys.exit("STOP: beat-jump retry install failed - switch the deck "
                          "off and on, then install again (once).")
+    # 5z end warning + safety loop: chains in front of the touch and display
+    # hooks like 5j, before 5w
+    if a.no_endguard:
+        print("5z  end warning + safety loop skipped")
+    else:
+        print("5z  end warning + safety loop (area check, then install)")
+        out = run(["tools/endguard_apply.py", "--survey"])
+        if "SURVEY OK" not in out:
+            print("    WARNING: end warning + safety loop NOT installed -- their "
+                  "memory is in use on this deck (nothing was written there). "
+                  "Everything else is installed.", flush=True)
+        else:
+            r = until_pass(["tools/endguard_apply.py"], "endguard")
+            if r is not True:
+                sys.exit("STOP: end warning + safety loop install failed - switch the "
+                         "deck off and on, then install again (once).")
     # 2026-11-03 deck: FLAC used to sit in the middle and its "a track is
     # loaded" refusal ended the whole run -> the phase meter, TOUCH FX and
     # the light add-on were never installed (LIGHT = white text on a light
